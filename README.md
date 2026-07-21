@@ -22,30 +22,81 @@ scripts/     run_frontier.py, run_local_all.sh, run_rq3_local.sh, run_rq4.sh
 ```
 
 ## Reproducing each number in the paper
-Copy eval_10k.jsonl and the scoring scripts into the answer-file folder before running them.
-**Table 1 accuracy columns**  `python3 scoring/count_all.py` prints
-Point / Set / Abstain / Indet. rec. / Overconf. per answer file. Note:
-count_all reports over *answered* problems. The paper scores non-responses as
-incorrect over full class sizes (affects DeepSeek-V4-Pro's 59 empty responses
-only, numerators are identical).
+## Reproducing the results
 
-**Table 1 cost columns**  `python3 scoring/costs.py` sums the logged token
-counts, applies the posted July 2026 rates, and checks the result against the
-paper's printed $/1M values (PASS/FAIL per model).
+Requirements are Python 3.8 or later and git. Every script below uses only the
+Python standard library, so no packages need to be installed.
 
-**Section 4 (prompt variants)**  the rq3 answer files were produced by
-`scripts/run_rq3_local.sh` (local models) and `run_frontier.py --contract
-{disambig,forced}` (GLM-5.2, DeepSeek-V4-Pro), score with count_all.
+### Setup
 
-**Section 5 (fine-tuning)**  training data from
-`training/build_sft_data.py` (seed 42, fully deterministic), adapters trained
-by `training/train_sft.py` (LoRA r=16 on attention projections, the printed
-trainable-parameter count is the paper's 45.0M), evaluated via
-`scripts/run_rq4.sh` on the 6,300 held-out problems. The pre-fine-tuning
-baseline is the main Gemma 4 answer file restricted to
-`benchmark/heldout_idx.json`. Merged fine-tuned weights are not included
-(deleted after evaluation, per run_rq4.sh), retraining is deterministic from
-the included data and config.
+    git clone https://github.com/zackary-masri/counterfactual-identifiability-bench.git
+    cd counterfactual-identifiability-bench
+
+Alternatively, download the repository as a ZIP from the Code button and open a
+terminal in the extracted folder. Windows users should replace `cp` with `copy`
+in the commands below.
+
+### Step 1. Verify the benchmark's ground truth
+
+    cd benchmark
+    python verify_labels.py
+
+This re-extracts the program, hidden domain, observation, and query from the
+prompt text of every problem, re-runs the enumeration, and checks the stored
+labels and answer sets. Expected output ends with
+
+    problems: 10000   mechanisms: 65   max hidden-domain size: 15
+    classes: {'point_identified': 4000, 'set_identified': 3000, 'not_identifiable': 3000}
+    ALL 10000 LABELS VERIFIED.
+
+### Step 2. Reproduce the Table 1 accuracy columns
+
+    cd ../runs_main
+    cp ../benchmark/eval_10k.jsonl .
+    cp ../scoring/count_all.py .
+    python count_all.py
+
+This re-scores the raw July 2026 model outputs with the deterministic parser
+and prints Point, Set, Abstain, Indeterminacy recognition, and Overconfidence
+counts per model, matching Table 1 of the paper. One scoring note applies.
+count_all reports over answered problems, while the paper scores non-responses
+as incorrect over full class sizes. This affects only the denominators for
+DeepSeek-V4-Pro's 59 empty responses, and all numerators are identical.
+
+### Step 3. Reproduce the Table 1 cost columns
+
+    cp ../scoring/costs.py .
+    python costs.py
+
+This sums the per-call token counts logged in each answer file, applies the
+posted July 2026 provider rates, and prints run cost, dollars per 100k
+queries, and dollars per 1M tokens for the six API-served models. Each line
+ends PASS when the computed effective rate matches the value printed in the
+paper.
+
+### Step 4 (optional). Sections 4 and 5
+
+The same pattern scores the prompt-variant runs and the fine-tuning runs.
+In `runs_rq3`, copy in `eval_10k.jsonl` and `count_all.py` and run it. In
+`runs_rq4`, copy in `eval_heldout.jsonl` and `count_all.py` and run it. The
+pre-fine-tuning baseline is the main Gemma 4 answer file restricted to the
+indices in `benchmark/heldout_idx.json`.
+
+Steps 1 through 3 complete in under two minutes on a laptop.
+
+### Re-running the experiments from scratch
+
+The above audits the published numbers from the released raw outputs. To
+regenerate the outputs themselves, `scripts/run_frontier.py` queries any of
+the ten models with the exact prompt (API keys required, roughly $165 in API
+fees for the six hosted models), `scripts/run_local_all.sh` and
+`scripts/run_rq3_local.sh` serve and evaluate the four local models on an
+80 GB-class GPU, and `scripts/run_rq4.sh` retrains and evaluates the two LoRA
+variants. Three caveats apply to exact reruns. GPT-5.5, Claude Fable 5, and
+GPT-OSS-20B ran at default sampling settings, so their counts may shift within
+the paper's reported confidence interval, hosted model versions and prices may
+have changed since July 2026, and retraining reproduces the RQ4 setup rather
+than bit-identical adapters.
 
 ## Ground truth
 
