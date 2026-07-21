@@ -74,7 +74,7 @@ queries, and dollars per 1M tokens for the six API-served models. Each line
 ends PASS when the computed effective rate matches the value printed in the
 paper.
 
-### Step 4 (optional). Sections 4 and 5
+### Step 4. Sections 4 and 5
 
 The same pattern scores the prompt-variant runs and the fine-tuning runs.
 In `runs_rq3`, copy in `eval_10k.jsonl` and `count_all.py` and run it. In
