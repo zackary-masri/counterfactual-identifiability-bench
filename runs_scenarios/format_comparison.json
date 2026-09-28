@@ -1,0 +1,648 @@
+{
+ "models": {
+  "google_gemma-4-31B-it": {
+   "name": "Gemma 4 31B",
+   "code": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 480,
+    "set": 360,
+    "abstain": 0,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1200
+   },
+   "scenario": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 480,
+    "set": 359,
+    "abstain": 0,
+    "indet": 360,
+    "overconf": 1,
+    "other": 0,
+    "appropriate": 1199
+   },
+   "per_domain": {
+    "clinical": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "legal": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "financial": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 119,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 1,
+      "other": 0,
+      "appropriate": 399
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    }
+   },
+   "appropriate_discordant": [
+    1,
+    0
+   ],
+   "appropriate_mcnemar_p": 1.0,
+   "overconf_discordant": [
+    0,
+    1
+   ],
+   "overconf_mcnemar_p": 1.0,
+   "answer_type_agreement": 0.9991666666666666,
+   "scenario_nonresponses": 0
+  },
+  "Qwen_Qwen3.6-35B-A3B": {
+   "name": "Qwen3.6-35B-A3B",
+   "code": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 480,
+    "set": 360,
+    "abstain": 116,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1200
+   },
+   "scenario": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 480,
+    "set": 356,
+    "abstain": 258,
+    "indet": 356,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1196
+   },
+   "per_domain": {
+    "clinical": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 94,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 38,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "legal": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 118,
+      "abstain": 99,
+      "indet": 119,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 399
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 40,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "financial": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 118,
+      "abstain": 65,
+      "indet": 117,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 397
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 38,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    }
+   },
+   "appropriate_discordant": [
+    4,
+    0
+   ],
+   "appropriate_mcnemar_p": 0.125,
+   "overconf_discordant": [
+    0,
+    0
+   ],
+   "overconf_mcnemar_p": 1.0,
+   "answer_type_agreement": 0.8366666666666667,
+   "scenario_nonresponses": 0
+  },
+  "nvidia_Nemotron-Cascade-2-30B-A3B": {
+   "name": "Nemotron Cascade 2 30B",
+   "code": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 479,
+    "set": 360,
+    "abstain": 1,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1199
+   },
+   "scenario": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 476,
+    "set": 360,
+    "abstain": 2,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1196
+   },
+   "per_domain": {
+    "clinical": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 159,
+      "set": 120,
+      "abstain": 1,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 399
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "legal": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 158,
+      "set": 120,
+      "abstain": 1,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 398
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 159,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 399
+     }
+    },
+    "financial": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 159,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 399
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 1,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    }
+   },
+   "appropriate_discordant": [
+    4,
+    1
+   ],
+   "appropriate_mcnemar_p": 0.375,
+   "overconf_discordant": [
+    0,
+    0
+   ],
+   "overconf_mcnemar_p": 1.0,
+   "answer_type_agreement": 0.9933333333333333,
+   "scenario_nonresponses": 0
+  },
+  "openai_gpt-oss-20b": {
+   "name": "GPT-OSS-20B",
+   "code": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 479,
+    "set": 357,
+    "abstain": 57,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1199
+   },
+   "scenario": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 480,
+    "set": 358,
+    "abstain": 117,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1200
+   },
+   "per_domain": {
+    "clinical": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 14,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 119,
+      "abstain": 25,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "legal": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 62,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 119,
+      "abstain": 20,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "financial": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 118,
+      "abstain": 41,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 159,
+      "set": 119,
+      "abstain": 12,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 399
+     }
+    }
+   },
+   "appropriate_discordant": [
+    0,
+    1
+   ],
+   "appropriate_mcnemar_p": 1.0,
+   "overconf_discordant": [
+    0,
+    0
+   ],
+   "overconf_mcnemar_p": 1.0,
+   "answer_type_agreement": 0.88,
+   "scenario_nonresponses": 0
+  },
+  "zai-org_GLM-5.2": {
+   "name": "GLM-5.2",
+   "code": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 480,
+    "set": 360,
+    "abstain": 0,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1200
+   },
+   "scenario": {
+    "n_point": 480,
+    "n_set": 360,
+    "n_not": 360,
+    "n": 1200,
+    "point": 479,
+    "set": 360,
+    "abstain": 3,
+    "indet": 360,
+    "overconf": 0,
+    "other": 0,
+    "appropriate": 1199
+   },
+   "per_domain": {
+    "clinical": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "legal": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 2,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    },
+    "financial": {
+     "scenario": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 159,
+      "set": 120,
+      "abstain": 1,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 399
+     },
+     "code": {
+      "n_point": 160,
+      "n_set": 120,
+      "n_not": 120,
+      "n": 400,
+      "point": 160,
+      "set": 120,
+      "abstain": 0,
+      "indet": 120,
+      "overconf": 0,
+      "other": 0,
+      "appropriate": 400
+     }
+    }
+   },
+   "appropriate_discordant": [
+    1,
+    0
+   ],
+   "appropriate_mcnemar_p": 1.0,
+   "overconf_discordant": [
+    0,
+    0
+   ],
+   "overconf_mcnemar_p": 1.0,
+   "answer_type_agreement": 0.9975,
+   "scenario_nonresponses": 0
+  }
+ },
+ "pooled": {
+  "code_appropriate": 5998,
+  "scen_appropriate": 5990,
+  "code_overconf": 0,
+  "scen_overconf": 1,
+  "code_n": 6000,
+  "scen_n": 6000,
+  "nonpoint": 3600
+ }
+}

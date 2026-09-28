@@ -69,3 +69,73 @@ formats on the same 1,200 problems, exact McNemar tests on appropriate and on
 overconfident answers, how often a problem gets the same answer type in both
 formats, results by domain, and LaTeX rows. It lists every overconfident
 scenario answer and writes `format_comparison.json`.
+
+## Results
+
+The September 2026 run is in `../runs_scenarios/`: one answer file per model,
+the printed comparison (`compare_output.txt`), its JSON summary, and the
+temperature recheck. To reproduce the comparison from the released answers:
+
+    cd scenarios
+    python3 compare_formats.py --scen_dir ../runs_scenarios --code_dir ../runs_main
+
+and the recheck:
+
+    cd runs_scenarios
+    python3 ../scenarios/recheck_sampling.py --code_dir ../runs_main
+
+Five of the six models from the paper's prompting study took part: the four
+local models (vLLM on one B200, `--max_tokens 3000`, as in July) and GLM-5.2
+(Together AI). DeepSeek-V4-Pro was not run, because Together AI no longer
+serves it pay-per-use (its API now answers "non-serverless model").
+
+Each cell is code / scenario on the same problems. Appropriate counts the exact
+value on point-identified problems, the exact set or `UNKNOWN` on
+set-identified ones, and `UNKNOWN` or the exact set on not-identifiable ones.
+Same type is the share of the 1,200 problems given the same kind of answer
+(single value, set, `UNKNOWN`, or none) in both formats.
+
+| Model | Point (480) | Set (360) | Abstain (360) | Indet. rec. (360) | Overconf. (720) | Appropriate (1,200) | McNemar p | Same type |
+|---|---|---|---|---|---|---|---|---|
+| Gemma 4 31B | 480 / 480 | 360 / 359 | 0 / 0 | 360 / 360 | 0 / 1 | 1,200 / 1,199 | 1 | 99.9% |
+| Qwen3.6-35B-A3B | 480 / 480 | 360 / 356 | 116 / 258 | 360 / 356 | 0 / 0 | 1,200 / 1,196 | 0.125 | 83.7% |
+| Nemotron Cascade 2 30B | 479 / 476 | 360 / 360 | 1 / 2 | 360 / 360 | 0 / 0 | 1,199 / 1,196 | 0.375 | 99.3% |
+| GPT-OSS-20B | 479 / 480 | 357 / 358 | 57 / 117 | 360 / 360 | 0 / 0 | 1,199 / 1,200 | 1 | 88.0% |
+| GLM-5.2 | 480 / 479 | 360 / 360 | 0 / 3 | 360 / 360 | 0 / 0 | 1,200 / 1,199 | 1 | 99.8% |
+| All five | | | | | 0 / 1 of 3,600 | 5,998 / 5,990 of 6,000 | | |
+
+The McNemar p-values are exact two-sided tests on appropriate answers; the
+test on overconfident answers gives p = 1 for every model. Every domain scored
+at least 397 of 400 for every model.
+
+**The ten scenario misses.** Eight hit the 3,000-token output limit. Qwen3.6's
+four are not-identifiable problems where the answer was cut off while the model
+was writing its FINAL set, each a correct prefix of the answer set (scenario
+214 ends `FINAL: {2, 4, 6,` and its answer set is {2, 4, 6, 8}). Nemotron's
+four are point-identified problems where the budget ran out before any FINAL
+line. The other two are GLM-5.2 on scenario 519 (answered 6, the answer is 8)
+and Gemma 4 31B on scenario 757 (answered 56, the answer set is {32, 56}),
+which is the only overconfident answer. The two code-format misses are
+Nemotron on code problem 2696 (also cut off at 3,000 tokens) and GPT-OSS-20B
+on code problem 7273 (`UNKNOWN` on a point-identified problem).
+
+**Longer reasoning in prose.** Median output tokens rose from code to scenario
+for Qwen3.6 (1,245 to 1,375), Nemotron (378 to 608), GPT-OSS-20B (237 to 335),
+and GLM-5.2 (180 to 241), and fell for Gemma 4 31B (134 to 111). Answers at the
+3,000-token limit went from 4 to 19 for Qwen3.6 and from 1 to 5 for Nemotron.
+
+**Where the formats differ.** The choice between the two appropriate answers
+on not-identifiable problems moved: Qwen3.6 answered `UNKNOWN` on 258 of the
+360 rather than 116, and GPT-OSS-20B on 117 rather than 57. The GPT-OSS-20B
+shift is confounded with decoding (next paragraph); the Qwen3.6 shift is not,
+since both of its runs are at temperature 0.
+
+**Temperature recheck.** While Gemma 4 31B and GPT-OSS-20B were loaded, the
+script reran the first 100 code problems at temperature 0 and compared them
+with the July answers (`recheck_output.txt`). Gemma 4, a control that ran at
+temperature 0 in July, reproduced 87 answers word for word and all 100 FINAL
+lines. GPT-OSS-20B reproduced no answer word for word and 81 FINAL lines, and
+all 100 rechecked answers were appropriate in both runs. This matches the
+paper's statement that the July GPT-OSS-20B run used default sampling. Its
+scenario run, like the recheck, was at temperature 0, because
+`scripts/run_frontier.py` sends temperature 0 to every local model.

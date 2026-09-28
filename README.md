@@ -20,6 +20,8 @@ training/    sft_train_point.jsonl, sft_train_mix.jsonl, build_sft_data.py, trai
 scoring/     grade_identifiability.py, count_all.py, costs.py
 scripts/     run_frontier.py, run_local_all.sh, run_rq3_local.sh, run_rq4.sh
 scenarios/   the 1,200 natural-language scenario twins and their scripts (see scenarios/README.md)
+runs_scenarios/  answers of five models on the scenario twins, the temperature recheck,
+             and the printed format comparison
 ```
 
 ## Reproducing the results
@@ -84,6 +86,16 @@ In `runs_rq3`, copy in `eval_10k.jsonl` and `count_all.py` and run it. In
 pre-fine-tuning baseline is the main Gemma 4 answer file restricted to the
 indices in `benchmark/heldout_idx.json`.
 
+### Step 5. The scenario twins (Section 3)
+
+    cd ../scenarios
+    python compare_formats.py --scen_dir ../runs_scenarios --code_dir ../runs_main
+
+This scores each model's answers to the 1,200 clinical, legal, and financial
+restatements and to the same 1,200 problems in code, and prints the paired
+comparison reported in Section 3. `scenarios/README.md` describes the set, how
+its labels stay exact, and the results.
+
 Steps 1 through 3 complete in under two minutes on a laptop.
 
 ### Re-running the experiments from scratch
@@ -115,6 +127,24 @@ checks them against the stored fields. No LLM grades anything anywhere.
 - GPT-5.5, Claude Fable 5, and GPT-OSS-20B ran at default sampling settings,
   all other runs at temperature 0. RQ4 evaluations used --max_tokens 1000
   (vs. 3000 in the main local runs).
+- `scripts/run_frontier.py` as released sends temperature 0 to every local
+  model, so rerunning GPT-OSS-20B with it decodes greedily. A September 2026
+  recheck (`runs_scenarios/recheck_output.txt`) found that the July
+  GPT-OSS-20B answers do not reproduce at temperature 0 while Gemma 4's do,
+  which is consistent with the default sampling reported above.
+- Parser: the scored answer is the last `FINAL:` line in the response. A
+  `FINAL:` line that starts with the literal placeholder `<answer>` is the
+  model copying the prompt's format instruction, which itself contains the
+  word UNKNOWN, so it is skipped, and a response whose only `FINAL:` lines are
+  such copies has no answer. Such a copy is the last `FINAL:` line in 11 of
+  the 100,000 main-run answers: 9 from Qwen3.6, all cut off at 3,000 tokens,
+  and 2 from GPT-OSS-20B, which repeated the prompt instead of answering.
+  The parser used for the first submission read 10 of the 11 as `UNKNOWN`.
+  Skipping the copies moves Qwen3.6 from 1,037 to 1,030 abstentions and from
+  2,996 to 2,993 indeterminacy recognitions, and GPT-OSS-20B from 385 to 383
+  and from 2,998 to 2,996. No other Table 1 cell changes. In the prompt-variant
+  runs it affects 29 Qwen3.6 *Disambig* answers (2,605 to 2,603 abstentions)
+  and 1 GPT-OSS-20B *Forced* answer.
 - Cost rates are posted July 2026 prices from openai.com, the Anthropic
   pricing docs, ai.google.dev, and together.ai (listed in the paper's
   pricing footnote).

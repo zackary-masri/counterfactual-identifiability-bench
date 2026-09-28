@@ -1,0 +1,4 @@
+google_gemma-4-31B-it        rechecked 100: identical answer text  87, identical FINAL line 100
+openai_gpt-oss-20b           rechecked 100: identical answer text   0, identical FINAL line  81
+
+GPT-OSS-20B does not reproduce while the control does: its July run used sampling, not temperature 0.

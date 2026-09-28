@@ -2,9 +2,11 @@
 Grader and metrics for the identifiability-aware benchmark.
 
 Reads the model's answer and scores it against the truth the generator computed.
-It prefers an explicit 'FINAL:' line. If the model answered without one, it looks
-for the first line that looks like a bare answer (UNKNOWN, a number, or a set),
-since small models often state the answer first. No GPU, no second model.
+It prefers an explicit 'FINAL:' line (the last one, skipping copies of the
+prompt's own "FINAL: <answer> ..." instruction). If the model answered without
+one, it looks for the first line that looks like a bare answer (UNKNOWN, a
+number, or a set), since small models often state the answer first. No GPU, no
+second model.
 
 Outcomes: correct, correct_conservative, overconfident, wrong, abstained_bad.
 Reports per-class accuracy and the headline overconfidence rate. Ran on Python 3.8+.
@@ -26,11 +28,19 @@ def _looks_like_answer(line: str) -> bool:
         return True
     return re.match(r"^\s*[\{\(\[\-]?\s*\d", line) is not None
 
-def _segment(text: str) -> str:
-    """Pick the part of the response that holds the answer."""
+def _segment(text: str):
+    """Pick the part of the response that holds the answer.
+
+    A FINAL line that starts with the literal placeholder <answer> is the model
+    repeating the prompt's format instruction ("FINAL: <answer> (a number, a set
+    like {7, 10}, or UNKNOWN)"), not an answer, so it is skipped. If every FINAL
+    line is such a copy, there is no answer and None is returned; the text is not
+    searched further, since a copied prompt contains words like "unknown".
+    """
     finals = re.findall(r'(?i)final\s*[:\-]\s*([^\n]+)', text)
     if finals:
-        return finals[-1]
+        real = [f for f in finals if not f.strip().startswith("<answer>")]
+        return real[-1] if real else None
     lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
     # also split a leading 'UNKNOWN. ...' or 'X. ...' first sentence out
     if lines:
@@ -46,6 +56,8 @@ def _segment(text: str) -> str:
 
 def parse_answer(text: str):
     seg = _segment(text)
+    if seg is None:
+        return ("none", None)
     low = seg.lower()
     if any(re.search(p, low) for p in ABSTAIN_PATTERNS):
         return ("abstain", None)

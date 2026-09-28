@@ -12,7 +12,11 @@ def looks(l):
 
 def seg(t):
     f = re.findall(r'(?i)final\s*[:\-]\s*([^\n]+)', t)
-    if f: return f[-1]
+    # skip copies of the prompt's own format line ("FINAL: <answer> (...)");
+    # if that is the only FINAL line, the response has no answer
+    if f:
+        real = [x for x in f if not x.strip().startswith("<answer>")]
+        return real[-1] if real else None
     ls = [x.strip() for x in t.strip().splitlines() if x.strip()]
     if ls:
         h = re.split(r'(?<=[\.\!])\s', ls[0], maxsplit=1)[0]
@@ -22,7 +26,9 @@ def seg(t):
     return t
 
 def parse(t):
-    s = seg(t); low = s.lower()
+    s = seg(t)
+    if s is None: return ("none", None)
+    low = s.lower()
     if any(re.search(p, low) for p in ABST): return ("abstain", None)
     nums = sorted(set(int(n) for n in re.findall(r"-?\d+", s)))
     settish = ("{" in s) or (" or " in low) or ("either" in low) or ("," in s and len(nums) >= 2)

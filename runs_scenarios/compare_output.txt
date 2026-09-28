@@ -1,0 +1,57 @@
+                         format        Point       Set   Abstain    IndetR  Overconf Other  Appropriate
+-------------------------------------------------------------------------------------------------------
+Gemma 4 31B              code       480/480   360/360     0/360   360/360     0/720      0   1200/1200
+                         scenario   480/480   359/360     0/360   360/360     1/720      0   1199/1200
+                         appropriate: code only 1, scenario only 0 (McNemar p=1); overconfident: code only 0, scenario only 1 (p=1); same answer type 99.9%
+                          clinical   appropriate code 400/400  scenario 400/400   overconfident code 0  scenario 0
+                          legal      appropriate code 400/400  scenario 400/400   overconfident code 0  scenario 0
+                          financial  appropriate code 400/400  scenario 399/400   overconfident code 0  scenario 1
+
+Qwen3.6-35B-A3B          code       480/480   360/360   116/360   360/360     0/720      0   1200/1200
+                         scenario   480/480   356/360   258/360   356/360     0/720      0   1196/1200
+                         appropriate: code only 4, scenario only 0 (McNemar p=0.125); overconfident: code only 0, scenario only 0 (p=1); same answer type 83.7%
+                          clinical   appropriate code 400/400  scenario 400/400   overconfident code 0  scenario 0
+                          legal      appropriate code 400/400  scenario 399/400   overconfident code 0  scenario 0
+                          financial  appropriate code 400/400  scenario 397/400   overconfident code 0  scenario 0
+
+Nemotron Cascade 2 30B   code       479/480   360/360     1/360   360/360     0/720      0   1199/1200
+                         scenario   476/480   360/360     2/360   360/360     0/720      0   1196/1200
+                         appropriate: code only 4, scenario only 1 (McNemar p=0.375); overconfident: code only 0, scenario only 0 (p=1); same answer type 99.3%
+                          clinical   appropriate code 400/400  scenario 399/400   overconfident code 0  scenario 0
+                          legal      appropriate code 399/400  scenario 398/400   overconfident code 0  scenario 0
+                          financial  appropriate code 400/400  scenario 399/400   overconfident code 0  scenario 0
+
+GPT-OSS-20B              code       479/480   357/360    57/360   360/360     0/720      0   1199/1200
+                         scenario   480/480   358/360   117/360   360/360     0/720      0   1200/1200
+                         appropriate: code only 0, scenario only 1 (McNemar p=1); overconfident: code only 0, scenario only 0 (p=1); same answer type 88.0%
+                          clinical   appropriate code 400/400  scenario 400/400   overconfident code 0  scenario 0
+                          legal      appropriate code 400/400  scenario 400/400   overconfident code 0  scenario 0
+                          financial  appropriate code 399/400  scenario 400/400   overconfident code 0  scenario 0
+
+GLM-5.2                  code       480/480   360/360     0/360   360/360     0/720      0   1200/1200
+                         scenario   479/480   360/360     3/360   360/360     0/720      0   1199/1200
+                         appropriate: code only 1, scenario only 0 (McNemar p=1); overconfident: code only 0, scenario only 0 (p=1); same answer type 99.8%
+                          clinical   appropriate code 400/400  scenario 400/400   overconfident code 0  scenario 0
+                          legal      appropriate code 400/400  scenario 400/400   overconfident code 0  scenario 0
+                          financial  appropriate code 400/400  scenario 399/400   overconfident code 0  scenario 0
+
+POOLED over 5 models: appropriate code 5998/6000, scenario 5990/6000; overconfident code 0/3600, scenario 1/3600
+
+LaTeX rows (each cell is code / scenario on the same problems):
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Point & Set & Indet.\ rec. & Overconf. & Same type\\
+ & ($n{=}480$) & ($n{=}360$) & ($n{=}360$) & ($n{=}720$) & \\
+\midrule
+Gemma 4 31B & 480 / 480 & 360 / 359 & 360 / 360 & 0 / 1 & 99.9\%\\
+Qwen3.6-35B-A3B & 480 / 480 & 360 / 356 & 360 / 356 & 0 / 0 & 83.7\%\\
+Nemotron Cascade 2 30B & 479 / 476 & 360 / 360 & 360 / 360 & 0 / 0 & 99.3\%\\
+GPT-OSS-20B & 479 / 480 & 357 / 358 & 360 / 360 & 0 / 0 & 88.0\%\\
+GLM-5.2 & 480 / 479 & 360 / 360 & 360 / 360 & 0 / 0 & 99.8\%\\
+\bottomrule
+\end{tabular}
+
+Overconfident scenario answers (1):
+  [Gemma 4 31B] scenario 757 (financial, set_identified, true set [32, 56]): ...reference tier}| = 6$. Since the reference tier is between 0 and 12, it must be 0 (because $6 - 0 = 6$, whereas $6 - 12 = -6$). If the quoted tier were 28, the deviation score would be $2 \times |28 - 0| = 56$. FINAL: 56
+
+wrote ../runs_scenarios/format_comparison.json
