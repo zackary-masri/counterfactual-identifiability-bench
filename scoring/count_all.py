@@ -61,6 +61,7 @@ def run(evalfile, pattern):
               f" | IndetR {ni['correct']+ni['correct_conservative']}/{nni}"
               f" | Overconf {st['overconfident']+ni['overconfident']}/{nst+nni}")
 
-run("eval_10k.jsonl", "answers_*__eval_10k*.jsonl")
+if os.path.exists("eval_10k.jsonl"):
+    run("eval_10k.jsonl", "answers_*__eval_10k*.jsonl")
 if os.path.exists("eval_heldout.jsonl"):
     run("eval_heldout.jsonl", "answers_*__eval_heldout*.jsonl")

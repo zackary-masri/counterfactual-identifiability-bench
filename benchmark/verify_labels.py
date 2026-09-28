@@ -24,7 +24,7 @@ def derive(prompt):
     x_obs, y_obs = (int(g) for g in OBS.search(prompt).groups())
     x_cf = int(CF.search(prompt).group(1))
     ns = {}
-    exec(src, {"__builtins__": {}}, ns)   # tiny arithmetic programs from the benchmark
+    exec(src, {"__builtins__": {"abs": abs}}, ns)   # tiny arithmetic programs; abs() is the only builtin used
     f = ns["f"]
     consistent = [u for u in dom if f(x_obs, u) == y_obs]
     answers = sorted({f(x_cf, u) for u in consistent})

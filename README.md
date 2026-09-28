@@ -19,9 +19,9 @@ runs_rq4/    answers_gemma4-sft-{point,mix}__eval_heldout.jsonl
 training/    sft_train_point.jsonl, sft_train_mix.jsonl, build_sft_data.py, train_sft.py
 scoring/     grade_identifiability.py, count_all.py, costs.py
 scripts/     run_frontier.py, run_local_all.sh, run_rq3_local.sh, run_rq4.sh
+scenarios/   the 1,200 natural-language scenario twins and their scripts (see scenarios/README.md)
 ```
 
-## Reproducing each number in the paper
 ## Reproducing the results
 
 Requirements are Python 3.8 or later and git. Every script below uses only the
@@ -68,11 +68,13 @@ DeepSeek-V4-Pro's 59 empty responses, and all numerators are identical.
     cp ../scoring/costs.py .
     python costs.py
 
-This sums the per-call token counts logged in each answer file, applies the
-posted July 2026 provider rates, and prints run cost, dollars per 100k
-queries, and dollars per 1M tokens for the six API-served models. Each line
-ends PASS when the computed effective rate matches the value printed in the
-paper.
+This applies the posted July 2026 provider rates to the token counts logged
+in each answer file and prints run cost, dollars per 100k queries, and dollars
+per 1M tokens for the six API-served models. Each problem is costed by the
+tokens of the answer that is scored for it. GLM-5.2 and Gemini 3.5 Flash were
+partly re-run, so their files hold more than one answer for some problems;
+the last answer is the one scored and costed, as in count_all. Each line ends
+PASS when both computed values match those printed in the paper.
 
 ### Step 4. Sections 4 and 5
 
@@ -114,4 +116,5 @@ checks them against the stored fields. No LLM grades anything anywhere.
   all other runs at temperature 0. RQ4 evaluations used --max_tokens 1000
   (vs. 3000 in the main local runs).
 - Cost rates are posted July 2026 prices from openai.com, the Anthropic
-  pricing docs, ai.google.dev, and together.ai (paper ref [6]).
+  pricing docs, ai.google.dev, and together.ai (listed in the paper's
+  pricing footnote).
