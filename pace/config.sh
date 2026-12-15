@@ -1,15 +1,14 @@
-# PACE settings for the TMLR revision runs. Edit the first three lines once.
+# PACE settings for the TMLR revision runs. The defaults are for ICE.
 #
-# ACCOUNT  Phoenix charge account. Run `pace-quota` on a login node and copy the
-#          account name it lists (it usually looks like gts-<username>). Leave it
-#          empty on ICE, which has no charge accounts.
-# QOS      Phoenix: "inferno" (charged to ACCOUNT, not preempted) or "embers"
-#          (free backfill; jobs can be stopped early and are resumable).
-#          ICE: leave empty unless your course says otherwise.
+# ACCOUNT  Phoenix only: the charge account that `pace-quota` lists (it usually
+#          looks like gts-<username>). Leave empty on ICE.
+# QOS      Phoenix only: "inferno" (charged to ACCOUNT) or "embers" (free
+#          backfill, can be stopped early). Leave empty on ICE.
 # GPU      GPU type to request. One H200 (141 GB) or H100 (80 GB) holds any of
-#          the four local models.
+#          the local models. `sinfo -h -o "%G" | tr ',' '\n' | sort -u` lists
+#          the types a cluster has.
 ACCOUNT=""
-QOS="inferno"
+QOS=""
 GPU="H200"
 
 # Clone the repository into scratch (home directories are small):
@@ -21,10 +20,12 @@ VENV="$WORK/venv"
 export HF_HOME="$WORK/hf"
 export HF_HUB_ENABLE_HF_TRANSFER=1
 
-# The four local models of the paper.
+# Local models run on PACE. Qwen3.6 (an Alibaba product) is left out: Georgia's
+# prohibited software and services standard bars Alibaba products and DeepSeek
+# from state-owned systems, and the PACE login banner names both. Its July
+# results on the original benchmark stay in the paper.
 LOCAL_MODELS=(
   "google/gemma-4-31B-it"
-  "Qwen/Qwen3.6-35B-A3B"
   "nvidia/Nemotron-Cascade-2-30B-A3B"
   "openai/gpt-oss-20b"
 )

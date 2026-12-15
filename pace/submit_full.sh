@@ -1,5 +1,5 @@
 #!/bin/bash
-# Step 2: the full runs, after the pilot looks sane. For each local model:
+# Step 2: the full runs, after the pilot looks sane. For each of the three local models:
 #   job A  hard split (3,000 problems), published prompt and no-hints prompt,
 #          8,192-token budget
 #   job B  original 10,000 problems, no-hints prompt, 3,000-token budget (the
@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 source pace/config.sh
 mkdir -p logs
 for MODEL in "${LOCAL_MODELS[@]}"; do
-  sbatch $(sbatch_flags) -t 10:00:00 -J "hard-${MODEL##*/}" \
+  sbatch $(sbatch_flags) -t 8:00:00 -J "hard-${MODEL##*/}" \
     --export=ALL,MODEL="$MODEL",EVALS="hard/eval_hard.jsonl",CONTRACTS="orig plain",MAX_TOKENS=8192 \
     pace/eval_job.sbatch
   sbatch $(sbatch_flags) -t 8:00:00 -J "plain10k-${MODEL##*/}" \

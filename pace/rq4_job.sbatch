@@ -4,7 +4,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=256G
-#SBATCH -t 12:00:00
+#SBATCH -t 8:00:00
 #SBATCH -o logs/%x-%j.out
 #
 # RQ4 redo: LoRA fine-tune one base model on one training set drawn only from

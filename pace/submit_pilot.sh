@@ -1,5 +1,5 @@
 #!/bin/bash
-# Step 1: the pilot. Each of the four local models answers the 150-problem
+# Step 1: the pilot. Each of the three local models answers the 150-problem
 # pilot (50 per class, every family) under the published prompt and the
 # no-hints prompt. About 30-60 GPU-minutes per model.
 #

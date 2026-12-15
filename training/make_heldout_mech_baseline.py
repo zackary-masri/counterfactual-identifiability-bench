@@ -6,11 +6,11 @@ so the baseline is scored on exactly the problems the fine-tuned models see.
 No model is run.
 
     python3 make_heldout_mech_baseline.py      (from training/)
-writes ../runs_revision/rq4/answers_{gemma4,qwen36}-base__eval_heldout_mech.jsonl
+writes ../runs_revision/rq4/answers_{gemma4,gptoss}-base__eval_heldout_mech.jsonl
 """
 import json, os
 
-PAIRS = {"gemma4-base": "google_gemma-4-31B-it", "qwen36-base": "Qwen_Qwen3.6-35B-A3B"}
+PAIRS = {"gemma4-base": "google_gemma-4-31B-it", "gptoss-base": "openai_gpt-oss-20b"}
 held = json.load(open("heldout_mech_idx.json"))
 pos = {orig: j for j, orig in enumerate(held)}
 os.makedirs("../runs_revision/rq4", exist_ok=True)

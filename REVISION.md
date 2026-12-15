@@ -18,7 +18,7 @@ can save its loss curve. Both still reproduce the old runs exactly.
 | `scoring/audit_table1.py` | The same audit for the July Table 1 runs | Truncation (xwnd) |
 | `training/build_sft_data_mechsplit.py` | Mechanism-disjoint fine-tuning split | Mechanism split (both) |
 | `training/make_heldout_mech_baseline.py` | Pre-fine-tuning baselines on the held-out mechanisms, from the July runs | |
-| `pace/` | Slurm scripts for PACE: setup, pilot, full runs, RQ4, scoring | GPU runtime (both) |
+| `pace/` | Slurm scripts for PACE (ICE defaults): setup, pilot, full runs, RQ4, scoring | GPU runtime (both) |
 
 ## The hard split
 
@@ -104,9 +104,26 @@ held out problems, not mechanisms.
 mechanisms held out, about a third of each family (gate 14 of 42, distance 5 of
 15, numeric 1 of 4, branch 1 of 4). Training uses only the other 44. Held-out
 evaluation: 3,200 problems (1,248 point, 906 set, 1,046 not identifiable).
-Baselines before fine-tuning, from the July runs: Gemma 4 and Qwen3.6 both
-answer every point and set problem correctly and recognize indeterminacy on
-1,046/1,046 and 1,044/1,046; Qwen3.6 abstains explicitly on 365.
+Baselines before fine-tuning, from the July runs: Gemma 4 answers all 1,248
+point and 906 set problems correctly and recognizes indeterminacy on all
+1,046; GPT-OSS-20B gets 1,247, 902, and 1,044, abstains explicitly on 136, and
+is never overconfident.
+
+**Second fine-tuning model.** GPT-OSS-20B, because its default behavior differs
+from Gemma's (it abstains explicitly on 385 of 3,000 not-identifiable problems
+under the published prompt; Gemma on none) and it is a different family and
+size. The trainer dequantizes its MXFP4 weights to bf16 for LoRA.
+
+## Models and Georgia's prohibited-software standard
+
+The PACE login banner, and Georgia's prohibited software and services standard
+(SS-22-002), bar DeepSeek and Alibaba products, which include Qwen, from
+state-owned systems. So the PACE scripts run three local models (Gemma 4,
+Nemotron Cascade 2, GPT-OSS-20B), and `pace/run_api.sh` calls GLM-5.2 and
+GPT-5.5 by default. The July results for Qwen3.6 and DeepSeek-V4-Pro on the
+original benchmark stay in the paper as they are. Whether to add those two
+models to the new runs from a non-Georgia Tech machine is a decision for the
+authors.
 
 ## Running on PACE
 
@@ -119,11 +136,15 @@ All commands from the repository root on a PACE login node (GT VPN on).
         cd counterfactual-identifiability-bench
         bash pace/setup.sh
 
-   Then put your Hugging Face token in `~/.cfbench_secrets`, and in
-   `pace/config.sh` set `ACCOUNT` to the charge account that `pace-quota` lists
-   (Phoenix), or leave it empty on ICE.
+   Then put your Hugging Face token in `~/.cfbench_secrets`. `pace/config.sh`
+   is set up for ICE; on Phoenix, set `ACCOUNT` to the charge account that
+   `pace-quota` lists and `QOS` to `inferno`. Check the request without running
+   anything:
 
-2. Pilot (4 jobs, one per local model, under an hour each):
+        source pace/config.sh
+        sbatch --test-only $(sbatch_flags) -t 3:00:00 pace/eval_job.sbatch
+
+2. Pilot (3 jobs, one per local model, under an hour each):
 
         bash pace/submit_pilot.sh
         squeue -u $USER
@@ -133,12 +154,12 @@ All commands from the repository root on a PACE login node (GT VPN on).
    accuracy is still near 100% at every domain size, raise the domain sizes in
    `hard/make_hard.py` (`LEVELS`) and rebuild before the full run.
 
-3. Full runs (8 jobs): `bash pace/submit_full.sh`, then `bash pace/score.sh full`.
+3. Full runs (6 jobs): `bash pace/submit_full.sh`, then `bash pace/score.sh full`.
 
 4. Hosted models (no GPU; laptop or login node, API keys needed):
    `bash pace/run_api.sh pilot`, then `bash pace/run_api.sh full`.
 
-5. Fine-tuning redo (4 jobs, Gemma 4 and Qwen3.6, point-only and repair mix):
+5. Fine-tuning redo (4 jobs, Gemma 4 and GPT-OSS-20B, point-only and repair mix):
    `bash pace/submit_rq4.sh`, then `bash pace/score.sh rq4`.
 
 Each answer file gets a `.timing.json` line per run with wall time and output
@@ -146,9 +167,9 @@ tokens per second on the GPU, which gives the hardware time for the cost
 section. `sacct -u $USER --format=JobName,Elapsed,AllocTRES%40` gives the
 GPU-hours per job.
 
-Rough GPU budget: pilot about 4 GPU-hours, full runs about 16, fine-tuning
-about 16, so around 35 GPU-hours in all. At PACE's H200 rate of $0.673 per
-GPU-hour that is about $24 of credits.
+Rough GPU budget: pilot about 3 GPU-hours, full runs about 12, fine-tuning
+about 12, so around 27 GPU-hours in all. (On Phoenix, at the H200 rate of
+$0.673 per GPU-hour, that is about $18 of credits. ICE does not charge.)
 
 ## Anonymity for the supplementary link
 

@@ -54,9 +54,14 @@ def main():
     ds = ds.map(lambda b: tok(b["text"], truncation=True, max_length=args.max_len),
                 batched=True, remove_columns=["text"])
 
+    extra = {}
+    if "gpt-oss" in args.base.lower():
+        # gpt-oss ships in MXFP4; LoRA training needs the weights in bf16
+        from transformers import Mxfp4Config
+        extra["quantization_config"] = Mxfp4Config(dequantize=True)
     try:
         model = AutoModelForCausalLM.from_pretrained(
-            args.base, torch_dtype=torch.bfloat16, attn_implementation="eager")
+            args.base, torch_dtype=torch.bfloat16, attn_implementation="eager", **extra)
     except Exception as e:
         print(f"AutoModelForCausalLM failed ({e}); trying AutoModelForImageTextToText")
         from transformers import AutoModelForImageTextToText
