@@ -1,0 +1,30 @@
+#!/bin/bash
+# Score finished runs (CPU only, seconds; fine on a login node or a laptop).
+#   bash pace/score.sh pilot     pilot answers in runs_revision/
+#   bash pace/score.sh full      hard split (both prompts) and the 10k no-hints runs
+#   bash pace/score.sh rq4       fine-tuned models on held-out mechanisms and the hard split
+# Published prompt -> released parser (comparable with the paper's tables).
+# No-hints prompt  -> extended parser (free-form abstentions; differences are counted).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+S=scoring/score_v2.py
+case "${1:-}" in
+  pilot)
+    python3 $S --eval hard/eval_hard_pilot.jsonl --answers 'runs_revision/answers_*__eval_hard_pilot.jsonl' \
+        --exclude __plain__ --json runs_revision/score_pilot_orig.json
+    python3 $S --eval hard/eval_hard_pilot.jsonl --answers 'runs_revision/answers_*__plain__eval_hard_pilot.jsonl' \
+        --parser extended --json runs_revision/score_pilot_plain.json ;;
+  full)
+    python3 $S --eval hard/eval_hard.jsonl --answers 'runs_revision/answers_*__eval_hard.jsonl' \
+        --exclude __plain__ --json runs_revision/score_hard_orig.json
+    python3 $S --eval hard/eval_hard.jsonl --answers 'runs_revision/answers_*__plain__eval_hard.jsonl' \
+        --parser extended --json runs_revision/score_hard_plain.json
+    python3 $S --eval benchmark/eval_10k.jsonl --answers 'runs_revision/answers_*__plain__eval_10k.jsonl' \
+        --parser extended --json runs_revision/score_10k_plain.json ;;
+  rq4)
+    python3 $S --eval training/eval_heldout_mech.jsonl --answers 'runs_revision/rq4/answers_*__eval_heldout_mech.jsonl' \
+        --json runs_revision/rq4/score_heldout_mech.json
+    python3 $S --eval hard/eval_hard.jsonl --answers 'runs_revision/rq4/answers_*__eval_hard.jsonl' \
+        --json runs_revision/rq4/score_hard.json ;;
+  *) echo "usage: bash pace/score.sh pilot|full|rq4"; exit 1 ;;
+esac

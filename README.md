@@ -1,8 +1,11 @@
 # Identifiability-Aware Counterfactual Benchmark
 
 Code, data, and raw model outputs for *Identifiability-Aware Evaluation of
-Counterfactual Reasoning in Local and Frontier Language Models* (Masri and
-Madisetti, ACM AI Letters, 2026).
+Counterfactual Reasoning in Local and Frontier Language Models* (under review).
+
+The revision adds a harder split, a no-hints prompt, a mechanism-disjoint
+fine-tuning split, and scripts for running it all on a Slurm cluster. See
+[REVISION.md](REVISION.md).
 
 10,000 executable counterfactual problems labeled by exact enumeration as
 point identified (4,000), set identified (3,000), or not identifiable (3,000),
@@ -20,6 +23,8 @@ training/    sft_train_point.jsonl, sft_train_mix.jsonl, build_sft_data.py, trai
 scoring/     grade_identifiability.py, count_all.py, costs.py
 scripts/     run_frontier.py, run_local_all.sh, run_rq3_local.sh, run_rq4.sh
 scenarios/   the 1,200 natural-language scenario twins and their scripts (see scenarios/README.md)
+hard/        the hard split: generator, 3,000 problems, 150-problem pilot, verifier (see REVISION.md)
+pace/        Slurm scripts for the revision runs (setup, pilot, full, RQ4, scoring)
 runs_scenarios/  answers of five models on the scenario twins, the temperature recheck,
              and the printed format comparison
 ```

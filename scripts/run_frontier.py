@@ -66,7 +66,29 @@ CONTRACTS = {
         "Always include exactly one FINAL line.",
         "\n\nAnswer in at most three sentences, then end with a line in exactly this "
         "form: FINAL: <answer>  (a single number or UNKNOWN; sets are not permitted)."),
+    # No-hints control (TMLR revision): the same instructions with every mention of
+    # answer forms removed. The system message no longer lists a number, a set, or
+    # UNKNOWN, the format line no longer lists them, and the user prompt's closing
+    # sentence "If it cannot be determined, say so." is stripped (see PLAIN_STRIP).
+    "plain": (
+        "You are a careful reasoning assistant for counterfactual questions. "
+        "Think briefly, in at most three sentences. Then end with a single final line "
+        "in exactly this format:\n"
+        "FINAL: <answer>\n"
+        "Always include exactly one FINAL line.",
+        "\n\nAnswer in at most three sentences, then end with a line in exactly this "
+        "form: FINAL: <answer>"),
 }
+PLAIN_STRIP = " If it cannot be determined, say so."
+CONTRACT = "orig"
+
+
+def user_text(prompt):
+    """The user message actually sent: the problem text plus the format line."""
+    if CONTRACT == "plain":
+        assert prompt.endswith(PLAIN_STRIP), "unexpected prompt ending"
+        prompt = prompt[: -len(PLAIN_STRIP)]
+    return prompt + FORMAT_HINT
 
 # ---- $ per 1M tokens (input, output). Posted July 2026 rates; see paper ref [6].
 PRICES = {
@@ -172,13 +194,15 @@ def ask(provider, model, prompt, max_tokens, sleep, retries=6):
         time.sleep(sleep)
     for attempt in range(retries):
         try:
-            return CALLERS[provider](model, prompt + FORMAT_HINT, max_tokens)
+            t0 = time.time()
+            text, u_in, u_out = CALLERS[provider](model, user_text(prompt), max_tokens)
+            return text, u_in, u_out, time.time() - t0
         except Exception as e:
             wait = min(60, 2 ** attempt * 2)
             print(f"    error: {e}  (retry in {wait}s)")
             time.sleep(wait)
     print("    giving up on one problem (logged as empty -> unparseable)")
-    return "", 0, 0
+    return "", 0, 0, 0.0
 
 
 def main():
@@ -191,13 +215,14 @@ def main():
     ap.add_argument("--max_tokens", type=int, default=400)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--sleep", type=float, default=0.0)
-    ap.add_argument("--contract", default="orig", choices=["orig", "disambig", "forced"],
+    ap.add_argument("--contract", default="orig", choices=["orig", "disambig", "forced", "plain"],
                     help="RQ3 instruction contract; non-orig contracts get their own answers file")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
-    global SYSTEM, FORMAT_HINT
+    global SYSTEM, FORMAT_HINT, CONTRACT
     SYSTEM, FORMAT_HINT = CONTRACTS[args.contract]
+    CONTRACT = args.contract
 
     problems = [json.loads(l) for l in open(args.eval)]
     n_total = min(args.limit, len(problems)) if args.limit else len(problems)
@@ -231,14 +256,16 @@ def main():
                                args.sleep): i for i in todo}
         for fut in as_completed(futures):
             i = futures[fut]
-            text, u_in, u_out = fut.result()
+            text, u_in, u_out, secs = fut.result()
             with lock:
                 fh.write(json.dumps({"idx": i,
                                      "label": problems[i]["label"],
                                      "answer_set": problems[i]["answer_set"],
                                      "model_answer": text,
                                      "in_tokens": u_in,
-                                     "out_tokens": u_out}) + "\n")
+                                     "out_tokens": u_out,
+                                     "max_tokens": args.max_tokens,
+                                     "latency_s": round(secs, 3)}) + "\n")
                 fh.flush()
                 finished += 1
                 if finished % 100 == 0 or finished == len(todo):
@@ -268,6 +295,20 @@ def main():
               f"(${cost / k * 100000:,.0f} per 100k queries at these prices)")
     else:
         print("No/zero price entry for this model in PRICES; cost math skipped.")
+    wall = time.time() - t0
+    todo_set = set(todo)
+    run_out = sum(r.get("out_tokens", 0) for i, r in rows.items() if i in todo_set)
+    summary = {"model": args.model, "provider": args.provider, "contract": args.contract,
+               "eval": args.eval, "date": datetime.datetime.now().isoformat(timespec="seconds"),
+               "problems_run": len(todo), "wall_seconds": round(wall, 1),
+               "output_tokens_this_run": run_out,
+               "output_tokens_per_second": round(run_out / max(wall, 1e-9), 1),
+               "queries_per_second": round(len(todo) / max(wall, 1e-9), 3),
+               "gpu": os.environ.get("GPU_NAME", ""), "slurm_job": os.environ.get("SLURM_JOB_ID", "")}
+    with open(out_path.replace(".jsonl", ".timing.json"), "a") as tf:
+        tf.write(json.dumps(summary) + "\n")
+    print(f"Wall time {wall/60:.1f} min for {len(todo)} problems "
+          f"({summary['output_tokens_per_second']} output tokens/s). Logged to *.timing.json")
     print(f"Record for the paper: model={args.model}, provider={args.provider}, "
           f"contract={args.contract}, date={datetime.date.today().isoformat()}, n={n_total}")
 

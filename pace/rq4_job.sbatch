@@ -1,0 +1,67 @@
+#!/bin/bash
+#SBATCH -J cfbench-rq4
+#SBATCH -N 1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=256G
+#SBATCH -t 12:00:00
+#SBATCH -o logs/%x-%j.out
+#
+# RQ4 redo: LoRA fine-tune one base model on one training set drawn only from
+# training mechanisms, merge, serve, and evaluate on
+#   training/eval_heldout_mech.jsonl  (3,200 problems from 21 held-out mechanisms)
+#   hard/eval_hard.jsonl              (3,000 problems, 48 mechanisms never trained on)
+# Variables from submit_rq4.sh:
+#   BASE     base model, e.g. google/gemma-4-31B-it
+#   NAME     short name for outputs, e.g. gemma4-sft-point-mech
+#   VARIANT  point | mix
+set -u
+cd "$SLURM_SUBMIT_DIR"
+source pace/config.sh
+source "$VENV/bin/activate"
+[ -f "$HOME/.cfbench_secrets" ] && source "$HOME/.cfbench_secrets"
+export PYTHONPATH="$REPO/scoring"
+export GPU_NAME="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)"
+echo "job $SLURM_JOB_ID on $(hostname): $GPU_NAME"
+mkdir -p logs runs_revision/rq4 "$WORK/models"
+DIR="$WORK/models/$NAME"
+
+if [ ! -f "$DIR/config.json" ]; then
+  echo "=== training $NAME on training/sft_train_${VARIANT}_mech.jsonl ==="
+  T0=$(date +%s)
+  python3 training/train_sft.py --base "$BASE" --data "training/sft_train_${VARIANT}_mech.jsonl" \
+      --out "$DIR" --log_json "runs_revision/rq4/train_${NAME}.json" \
+      2>&1 | tee "logs/train_${NAME}_${SLURM_JOB_ID}.log" || exit 1
+  echo "training took $(( $(date +%s) - T0 )) s"
+fi
+
+PORT=$((8100 + SLURM_JOB_ID % 800))
+export LOCAL_BASE_URL="http://localhost:${PORT}/v1/chat/completions"
+vllm serve "$DIR" --served-model-name "$NAME" --port "$PORT" --max-model-len 10240 \
+    --gpu-memory-utilization 0.92 --max-num-seqs 64 \
+    > "logs/vllm_${NAME}_${SLURM_JOB_ID}.log" 2>&1 &
+VPID=$!
+trap 'kill $VPID 2>/dev/null' EXIT
+for i in $(seq 1 180); do
+  if ! kill -0 $VPID 2>/dev/null; then
+    echo "!!! vLLM exited:"; tail -40 "logs/vllm_${NAME}_${SLURM_JOB_ID}.log"; exit 1
+  fi
+  curl -s "http://localhost:${PORT}/v1/models" | grep -q '"id"' && break
+  sleep 10
+done
+
+cd runs_revision/rq4
+python3 "$REPO/scripts/run_frontier.py" --provider local --model "$NAME" \
+    --eval "$REPO/training/eval_heldout_mech.jsonl" --max_tokens 3000 --workers 32 2>&1 | tail -20
+python3 "$REPO/scripts/run_frontier.py" --provider local --model "$NAME" \
+    --eval "$REPO/hard/eval_hard.jsonl" --max_tokens 8192 --workers 32 2>&1 | tail -20
+cd "$REPO"
+
+N1=$(grep -c model_answer "runs_revision/rq4/answers_${NAME}__eval_heldout_mech.jsonl" 2>/dev/null || echo 0)
+N2=$(grep -c model_answer "runs_revision/rq4/answers_${NAME}__eval_hard.jsonl" 2>/dev/null || echo 0)
+if [ "$N1" -ge 3200 ] && [ "$N2" -ge 3000 ]; then
+  echo "=== both evaluations complete; deleting merged weights for $NAME ==="
+  rm -rf "$DIR" "${DIR}-ckpt"
+else
+  echo "evaluations incomplete ($N1/3200, $N2/3000); weights kept so a resubmit skips training"
+fi

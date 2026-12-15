@@ -28,6 +28,9 @@ def main():
     ap.add_argument("--epochs", type=float, default=2.0)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--max_len", type=int, default=1024)
+    ap.add_argument("--log_json", default="",
+                    help="write hyperparameters and the loss curve here (kept after the "
+                         "merged weights are deleted)")
     args = ap.parse_args()
 
     tok = AutoTokenizer.from_pretrained(args.base)
@@ -96,8 +99,26 @@ def main():
         lr_scheduler_type="cosine",
         warmup_ratio=0.03,
     )
-    Trainer(model=model, args=targs, train_dataset=ds,
-            data_collator=DataCollatorForLanguageModeling(tok, mlm=False)).train()
+    trainer = Trainer(model=model, args=targs, train_dataset=ds,
+                      data_collator=DataCollatorForLanguageModeling(tok, mlm=False))
+    result = trainer.train()
+    if args.log_json:
+        trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        json.dump({
+            "base": args.base, "data": args.data, "examples": len(rows),
+            "epochs": args.epochs, "learning_rate": args.lr, "max_len": args.max_len,
+            "per_device_batch": 2, "grad_accum": 8, "effective_batch": 16,
+            "scheduler": "cosine", "warmup_ratio": 0.03, "precision": "bf16",
+            "lora": {"r": 16, "alpha": 32, "dropout": 0.05,
+                     "targets": "attention q/k/v/o projections of the language model",
+                     "trainable_params": trainable},
+            "supervision": "completion is the FINAL line only; loss over the full "
+                           "chat-formatted sequence (prompt and completion)",
+            "train_runtime_s": result.metrics.get("train_runtime"),
+            "final_train_loss": result.metrics.get("train_loss"),
+            "log_history": trainer.state.log_history,
+        }, open(args.log_json, "w"), indent=1)
+        print(f"training log written to {args.log_json}")
 
     print("merging adapter into base weights ...")
     merged = model.merge_and_unload()
