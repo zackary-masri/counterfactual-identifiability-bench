@@ -4,12 +4,18 @@
 #          looks like gts-<username>). Leave empty on ICE.
 # QOS      Phoenix only: "inferno" (charged to ACCOUNT) or "embers" (free
 #          backfill, can be stopped early). Leave empty on ICE.
-# GPU      GPU type to request. One H200 (141 GB) or H100 (80 GB) holds any of
-#          the local models. `sinfo -h -o "%G" | tr ',' '\n' | sort -u` lists
-#          the types a cluster has.
+# GPU, FEATURE  GPU for the evaluation jobs. An 80 GB A100 holds any of the
+#          local models (Gemma 4 31B needs about 62 GB), and on ICE these start
+#          sooner than H100s or H200s. FEATURE keeps jobs off 40 GB A100s.
+#          `sinfo -h -o "%G" | tr ',' '\n' | sort -u` lists a cluster's GPU types.
+# RQ4_GPU, RQ4_FEATURE  GPU for fine-tuning. LoRA on Gemma 4 31B in bf16 needs
+#          more headroom than 80 GB, so these jobs ask for an H200.
 ACCOUNT=""
 QOS=""
-GPU="H200"
+GPU="a100"
+FEATURE="A100-80GB"
+RQ4_GPU="H200"
+RQ4_FEATURE=""
 
 # Clone the repository into scratch (home directories are small):
 #   cd ~/scratch && git clone https://github.com/zackary-masri/counterfactual-identifiability-bench.git
@@ -31,8 +37,12 @@ LOCAL_MODELS=(
 )
 
 # Extra sbatch flags built from the settings above.
+#   sbatch_flags                                  evaluation GPU
+#   sbatch_flags "$RQ4_GPU" "$RQ4_FEATURE"        fine-tuning GPU
 sbatch_flags () {
-  local f=(--gres="gpu:${GPU}:1")
+  local gpu="${1-$GPU}" feature="${2-$FEATURE}"
+  local f=(--gres="gpu:${gpu}:1")
+  [ -n "$feature" ] && f+=(-C "$feature")
   [ -n "$ACCOUNT" ] && f+=(-A "$ACCOUNT")
   [ -n "$QOS" ] && f+=(-q "$QOS")
   echo "${f[@]}"

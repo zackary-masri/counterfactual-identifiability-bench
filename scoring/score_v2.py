@@ -13,8 +13,10 @@ Two parsers:
             submitted paper; use it for the base prompt so tables stay comparable)
   extended  the released parser plus more ways of saying "cannot be determined"
             ("cannot be uniquely determined", "indeterminate", "it depends on u",
-            ...), and answers written as an expression in u ("u + 3"), which are
-            scored as wrong rather than as a confident number. Use it for the
+            ...), lists of values that carry a condition ("32, 60, or 4
+            depending on u mod 3" is the set {4, 32, 60}), and answers written
+            as a formula in u ("u + 3") or as one value with a condition ("4 if u
+            is even"), which are scored as wrong rather than as overconfident. Use it for the
             no-hints prompt, where models phrase answers freely. The script reports how many answers the two parsers read
             differently, so the effect of the extension is visible.
 
@@ -40,25 +42,59 @@ EXTRA_ABSTAIN = [
     r"could be any", r"can be any", r"any (?:value|integer|number) (?:from|in|between)",
     r"\bunknown\b",
 ]
-DEPENDS = re.compile(r"depends on")
+MINUS = re.compile(r"[\u2212\u2013\u2014](?=\s*\d)")          # unicode minus / dashes before a digit
+COND_PAREN = re.compile(r"\([^()]*\b(?:if|when|depend\w*|for)\b[^()]*\)|\([^()]*\u2261[^()]*\)", re.I)
+MOD_PAREN = re.compile(r"\(\s*mod\s*\d+\s*\)", re.I)
+COND_TAIL = re.compile(r"[,;]?\s*\b(?:depending|depends|if|when)\b.*$", re.I)
+EXPR_U = re.compile(r"\bu\b|\d\s*u\b", re.I)
+LIST_PAREN = re.compile(r"\(([^()u]*)\)")
+
+
+def normalize(seg):
+    seg = MINUS.sub("-", seg)
+    return seg.replace("**", "").replace("\\(", "").replace("\\)", "").replace("\\bmod", " mod")
+
+
+def strip_conditions(seg):
+    """Drop conditions attached to an answer: "(if u is even)", "(if u = 0 (mod 3))",
+    "depending on u mod 3", "when u > 4". Returns the stripped text and whether
+    anything was dropped."""
+    out = MOD_PAREN.sub("", seg)
+    prev = None
+    while prev != out:
+        prev = out
+        out = COND_PAREN.sub("", out)
+    out = COND_TAIL.sub("", out)
+    return out, out.strip() != seg.strip()
 
 
 def parse_extended(text):
+    """Released parser plus free-form answers, in this order:
+      1. a statement that the answer cannot be determined -> abstain
+      2. conditions are dropped ("32, 60, or 4 depending on u mod 3" -> "32, 60, or 4")
+      3. a formula in u ("u + 8", "(3u+5) mod 18") -> expression, unless it is
+         followed by the list of values ("u (0, 16, 32, or 48)") -> set
+      4. what remains is read like the released parser; one number that came
+         with a dropped condition ("4 (if u is even)") -> conditional
+    Expressions and conditional answers are scored as wrong, never as
+    overconfident: neither asserts one value."""
     seg = released.seg(text)
     if seg is None:
         return ("none", None)
-    low = seg.lower()
-    nums = sorted(set(int(n) for n in re.findall(r"-?\d+", seg)))
-    if any(re.search(p, low) for p in released.ABST + EXTRA_ABSTAIN):
+    seg = normalize(seg)
+    if any(re.search(p, seg.lower()) for p in released.ABST + EXTRA_ABSTAIN):
         return ("abstain", None)
-    if DEPENDS.search(low):
-        # "it depends on u" with no candidate list is an abstention; with a list it is a set
-        return ("set", nums) if len(nums) >= 2 else ("abstain", None)
-    if re.search(r"\bu\b|\d\s*u\b", low):
-        # an expression in the hidden value ("u + 3", "3u") states no number; it is
-        # scored as wrong, never as overconfident
+    core, had_condition = strip_conditions(seg)
+    if EXPR_U.search(core):
+        for inside in LIST_PAREN.findall(core):
+            nums = sorted(set(int(n) for n in re.findall(r"-?\d+", inside)))
+            if len(nums) >= 2:
+                return ("set", nums)
         return ("expression", None)
-    return released.parse(text)
+    k, v = released.parse("FINAL: " + core)
+    if k == "single" and had_condition:
+        return ("conditional", None)
+    return (k, v)
 
 
 def score_with(parse_fn, p, a):
@@ -93,6 +129,7 @@ def metrics(items):
         "overconfident_truncated": sum(1 for p, o, k, t in items if o == "overconfident" and t),
         "unparseable": sum(1 for p, o, k, t in items if k == "none"),
         "expression_in_u": sum(1 for p, o, k, t in items if k == "expression"),
+        "conditional_single": sum(1 for p, o, k, t in items if k == "conditional"),
         "truncated": sum(1 for p, o, k, t in items if t),
         "n": len(items),
     }
@@ -142,8 +179,8 @@ def main():
         print(f"{name}   answered {len(last)}/{len(probs)}   parser={args.parser}")
         print(f"  Point {pct(m['point'])} | Set {pct(m['set'])} | Abstain {pct(m['abstain'])} | "
               f"IndetR {pct(m['indet_recognized'])} | Overconf {pct(m['overconfident'])}")
-        print(f"  unparseable {m['unparseable']} | answered with an expression in u "
-              f"{m['expression_in_u']} | truncated {m['truncated']} | "
+        print(f"  unparseable {m['unparseable']} | formula in u {m['expression_in_u']} | "
+              f"one value with a condition {m['conditional_single']} | truncated {m['truncated']} | "
               f"overconfident and truncated {m['overconfident_truncated']}"
               + (f" | answers read differently than the released parser: {disagree}"
                  if args.parser == "extended" else ""))

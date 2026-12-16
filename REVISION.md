@@ -65,10 +65,15 @@ Rebuild and check (standard library only, about 15 seconds):
 mention of answer forms removed, and strips the user prompt's closing sentence
 "If it cannot be determined, say so." The model sees only the program, the
 hidden range, the observations, the question, and "end with FINAL: <answer>".
-Score these runs with `score_v2.py --parser extended`, which also accepts
-free-form abstentions ("cannot be uniquely determined", "it depends on u", ...)
-and scores answers written in terms of u as wrong rather than overconfident. It
-prints how many answers it reads differently from the released parser.
+Score these runs with `score_v2.py --parser extended`. It reads free-form
+answers in this order: a statement that the answer cannot be determined is an
+abstention; conditions attached to an answer are dropped, so "32, 60, or 4
+depending on u mod 3" is the set {4, 32, 60}; a formula in u ("u + 8") is
+scored as wrong, unless the values are listed after it ("u (0, 16, 32, or
+48)"); and a single value given with a condition ("4 if u is even") is scored
+as wrong. Formulas and conditional values are never counted as overconfident,
+and both are reported. The script also prints how many answers it reads
+differently from the released parser.
 
 ## Facts from the released data (already computed, no new runs)
 
@@ -136,8 +141,10 @@ All commands from the repository root on a PACE login node (GT VPN on).
         cd counterfactual-identifiability-bench
         bash pace/setup.sh
 
-   Then put your Hugging Face token in `~/.cfbench_secrets`. `pace/config.sh`
-   is set up for ICE; on Phoenix, set `ACCOUNT` to the charge account that
+   Then put your Hugging Face token in `~/.cfbench_secrets`. The setup pins
+   `transformers==5.12.1`, because later releases stop vLLM 0.24.0 from
+   loading Gemma 4. `pace/config.sh` is set up for ICE (evaluation on 80 GB
+   A100s, fine-tuning on H200s); on Phoenix, set `ACCOUNT` to the charge account that
    `pace-quota` lists and `QOS` to `inferno`. Check the request without running
    anything:
 

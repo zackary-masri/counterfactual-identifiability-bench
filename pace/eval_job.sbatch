@@ -2,8 +2,8 @@
 #SBATCH -J cfbench-eval
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=192G
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=96G
 #SBATCH -t 8:00:00
 #SBATCH -o logs/%x-%j.out
 #
@@ -25,6 +25,7 @@ source "$VENV/bin/activate"
 export PYTHONPATH="$REPO/scoring"
 export GPU_NAME="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)"
 echo "job $SLURM_JOB_ID on $(hostname): $GPU_NAME"
+python3 -c "import vllm, transformers, torch; print('vllm', vllm.__version__, '| transformers', transformers.__version__, '| torch', torch.__version__)"
 nvidia-smi
 
 TAG=$(printf '%s' "$MODEL" | tr '/:' '__')

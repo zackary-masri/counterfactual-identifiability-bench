@@ -19,7 +19,7 @@ mkdir -p logs
 for PAIR in "google/gemma-4-31B-it gemma4" "openai/gpt-oss-20b gptoss"; do
   set -- $PAIR
   for VARIANT in point mix; do
-    sbatch $(sbatch_flags) -J "rq4-$2-$VARIANT" \
+    sbatch $(sbatch_flags "$RQ4_GPU" "$RQ4_FEATURE") -J "rq4-$2-$VARIANT" \
       --export=ALL,BASE="$1",NAME="$2-sft-${VARIANT}-mech",VARIANT="$VARIANT" \
       pace/rq4_job.sbatch
   done
