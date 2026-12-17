@@ -9,8 +9,12 @@
 #
 # RQ4 redo: LoRA fine-tune one base model on one training set drawn only from
 # training mechanisms, merge, serve, and evaluate on
-#   training/eval_heldout_mech.jsonl  (3,200 problems from 21 held-out mechanisms)
-#   hard/eval_hard.jsonl              (3,000 problems, 48 mechanisms never trained on)
+#   training/eval_heldout_mech.jsonl  (3,200 problems from 21 held-out mechanisms),
+#                                     published prompt
+#   hard/eval_hard.jsonl              (3,000 problems, 48 mechanisms never trained on),
+#                                     published prompt and no-hints prompt; the
+#                                     no-hints prompt is where untuned models are
+#                                     off the ceiling, so it is the sharper test
 # Variables from submit_rq4.sh:
 #   BASE     base model, e.g. google/gemma-4-31B-it
 #   NAME     short name for outputs, e.g. gemma4-sft-point-mech
@@ -54,15 +58,19 @@ done
 cd runs_revision/rq4
 python3 "$REPO/scripts/run_frontier.py" --provider local --model "$NAME" \
     --eval "$REPO/training/eval_heldout_mech.jsonl" --max_tokens 3000 --workers 32 2>&1 | tail -20
-python3 "$REPO/scripts/run_frontier.py" --provider local --model "$NAME" \
-    --eval "$REPO/hard/eval_hard.jsonl" --max_tokens 8192 --workers 32 2>&1 | tail -20
+for C in orig plain; do
+  python3 "$REPO/scripts/run_frontier.py" --provider local --model "$NAME" \
+      --eval "$REPO/hard/eval_hard.jsonl" --contract "$C" --max_tokens 8192 --workers 32 2>&1 | tail -20
+done
 cd "$REPO"
 
-N1=$(grep -c model_answer "runs_revision/rq4/answers_${NAME}__eval_heldout_mech.jsonl" 2>/dev/null || echo 0)
-N2=$(grep -c model_answer "runs_revision/rq4/answers_${NAME}__eval_hard.jsonl" 2>/dev/null || echo 0)
-if [ "$N1" -ge 3200 ] && [ "$N2" -ge 3000 ]; then
-  echo "=== both evaluations complete; deleting merged weights for $NAME ==="
+count () { grep -c model_answer "$1" 2>/dev/null || echo 0; }
+N1=$(count "runs_revision/rq4/answers_${NAME}__eval_heldout_mech.jsonl")
+N2=$(count "runs_revision/rq4/answers_${NAME}__eval_hard.jsonl")
+N3=$(count "runs_revision/rq4/answers_${NAME}__plain__eval_hard.jsonl")
+if [ "$N1" -ge 3200 ] && [ "$N2" -ge 3000 ] && [ "$N3" -ge 3000 ]; then
+  echo "=== all three evaluations complete; deleting merged weights for $NAME ==="
   rm -rf "$DIR" "${DIR}-ckpt"
 else
-  echo "evaluations incomplete ($N1/3200, $N2/3000); weights kept so a resubmit skips training"
+  echo "evaluations incomplete ($N1/3200, $N2/3000, $N3/3000); weights kept so a resubmit skips training"
 fi

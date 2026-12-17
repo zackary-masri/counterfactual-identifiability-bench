@@ -142,8 +142,8 @@ All commands from the repository root on a PACE login node (GT VPN on).
         bash pace/setup.sh
 
    Then put your Hugging Face token in `~/.cfbench_secrets`. The setup pins
-   `transformers==5.12.1`, because later releases stop vLLM 0.24.0 from
-   loading Gemma 4. `pace/config.sh` is set up for ICE (evaluation on 80 GB
+   `transformers==5.12.1` and `kernels==0.14.1`, because later releases stop
+   vLLM 0.24.0 from loading Gemma 4. `pace/config.sh` is set up for ICE (evaluation on 80 GB
    A100s, fine-tuning on H200s); on Phoenix, set `ACCOUNT` to the charge account that
    `pace-quota` lists and `QOS` to `inferno`. Check the request without running
    anything:
@@ -166,7 +166,10 @@ All commands from the repository root on a PACE login node (GT VPN on).
 4. Hosted models (no GPU; laptop or login node, API keys needed):
    `bash pace/run_api.sh pilot`, then `bash pace/run_api.sh full`.
 
-5. Fine-tuning redo (4 jobs, Gemma 4 and GPT-OSS-20B, point-only and repair mix):
+5. Fine-tuning redo (4 jobs, Gemma 4 and GPT-OSS-20B, point-only and repair mix;
+   each model is evaluated on the held-out mechanisms and on the hard split
+   under both prompts, since the no-hints prompt is where untuned models fall
+   off the ceiling):
    `bash pace/submit_rq4.sh`, then `bash pace/score.sh rq4`.
 
 Each answer file gets a `.timing.json` line per run with wall time and output

@@ -27,8 +27,11 @@ source "$VENV/bin/activate"
 pip install --upgrade pip
 # Same vLLM version as the September runs. transformers is pinned because
 # releases from 5.15 on make vLLM 0.24.0 fail to load Gemma 4
-# (AmbiguousGlobalPerLayerAttributeError on head_dim; vLLM issue #51744).
-pip install "vllm==0.24.0" "transformers==5.12.1" requests hf_transfer peft datasets accelerate
+# (AmbiguousGlobalPerLayerAttributeError on head_dim; vLLM issue #51744), and
+# kernels is pinned because releases from 0.15 on reject the kernel lookups
+# that transformers 5.12.1 makes ("Either a revision or a version must be
+# specified"), which stops vLLM before it starts.
+pip install "vllm==0.24.0" "transformers==5.12.1" "kernels==0.14.1" requests hf_transfer peft datasets accelerate
 
 # Secrets stay out of the repository. Gemma 4 needs a Hugging Face token whose
 # account has accepted the model license.

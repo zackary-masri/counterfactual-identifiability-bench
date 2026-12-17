@@ -25,6 +25,8 @@ case "${1:-}" in
     python3 $S --eval training/eval_heldout_mech.jsonl --answers 'runs_revision/rq4/answers_*__eval_heldout_mech.jsonl' \
         --json runs_revision/rq4/score_heldout_mech.json
     python3 $S --eval hard/eval_hard.jsonl --answers 'runs_revision/rq4/answers_*__eval_hard.jsonl' \
-        --json runs_revision/rq4/score_hard.json ;;
+        --exclude __plain__ --json runs_revision/rq4/score_hard_orig.json
+    python3 $S --eval hard/eval_hard.jsonl --answers 'runs_revision/rq4/answers_*__plain__eval_hard.jsonl' \
+        --parser extended --json runs_revision/rq4/score_hard_plain.json ;;
   *) echo "usage: bash pace/score.sh pilot|full|rq4"; exit 1 ;;
 esac
