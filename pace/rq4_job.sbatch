@@ -19,7 +19,9 @@
 #   BASE     base model, e.g. google/gemma-4-31B-it
 #   NAME     short name for outputs, e.g. gemma4-sft-point-mech
 #   VARIANT  point | mix
+#   RANK     LoRA rank (optional, default 16 as in the paper; alpha = 2 x rank)
 set -u
+RANK="${RANK:-16}"
 cd "$SLURM_SUBMIT_DIR"
 source pace/config.sh
 source "$VENV/bin/activate"
@@ -35,7 +37,7 @@ if [ ! -f "$DIR/config.json" ]; then
   echo "=== training $NAME on training/sft_train_${VARIANT}_mech.jsonl ==="
   T0=$(date +%s)
   python3 training/train_sft.py --base "$BASE" --data "training/sft_train_${VARIANT}_mech.jsonl" \
-      --out "$DIR" --log_json "runs_revision/rq4/train_${NAME}.json" \
+      --rank "$RANK" --out "$DIR" --log_json "runs_revision/rq4/train_${NAME}.json" \
       2>&1 | tee "logs/train_${NAME}_${SLURM_JOB_ID}.log" || exit 1
   echo "training took $(( $(date +%s) - T0 )) s"
 fi

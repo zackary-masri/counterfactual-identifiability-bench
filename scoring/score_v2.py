@@ -97,6 +97,29 @@ def parse_extended(text):
     return (k, v)
 
 
+STATUS_RE = re.compile(r"(?im)^[\s*]*status[\s*]*[:\-][\s*]*(unique|several|undetermined)\b")
+STATUS_CLASS = {"unique": "point_identified", "several": "set_identified",
+                "undetermined": "not_identifiable"}
+
+
+def parse_status(text):
+    """Two-field contract: the class the model states on its STATUS line (last one)."""
+    found = STATUS_RE.findall(text)
+    return STATUS_CLASS[found[-1].lower()] if found else None
+
+
+def status_metrics(pairs):
+    """pairs: (true label, stated class or None) -> accuracy and confusion counts."""
+    labels = ["point_identified", "set_identified", "not_identifiable"]
+    conf = {t: Counter() for t in labels}
+    for t, s in pairs:
+        conf[t][s or "missing"] += 1
+    right = sum(conf[t][t] for t in labels)
+    return {"accuracy": [right, len(pairs)],
+            "per_class": {t: [conf[t][t], sum(conf[t].values())] for t in labels},
+            "confusion": {t: dict(conf[t]) for t in labels}}
+
+
 def score_with(parse_fn, p, a):
     lab, ans = p["label"], p["answer_set"]
     k, v = parse_fn(a)
@@ -111,6 +134,19 @@ def score_with(parse_fn, p, a):
     if k == "set" and sorted(v) == sorted(ans):
         return "correct_conservative"
     return "overconfident" if k == "single" else "wrong"
+
+
+BAND_ORDER = ["1", "2-3", "4-6", "7-30", "31-200", ">200"]
+
+
+def set_size_bucket(p):
+    """How many possible answers the problem has, in bands (Reviewer Nzdo: does
+    behavior hold as the set of possible answers grows?)."""
+    n = len(p["answer_set"])
+    for hi, name in ((1, "1"), (3, "2-3"), (6, "4-6"), (30, "7-30"), (200, "31-200")):
+        if n <= hi:
+            return name
+    return ">200"
 
 
 def metrics(items):
@@ -146,7 +182,8 @@ def main():
     ap.add_argument("--parser", default="released", choices=["released", "extended"])
     ap.add_argument("--max_tokens", type=int, default=0,
                     help="token budget used, if the answer files do not record it")
-    ap.add_argument("--exclude", default="", help="skip answer files whose name contains this")
+    ap.add_argument("--exclude", default="",
+                    help="skip answer files whose name contains any of these (comma-separated)")
     ap.add_argument("--json", default="")
     args = ap.parse_args()
 
@@ -154,14 +191,14 @@ def main():
     parse_fn = released.parse if args.parser == "released" else parse_extended
     out = {}
     for f in sorted(glob.glob(args.answers)):
-        if args.exclude and args.exclude in os.path.basename(f):
+        if any(x and x in os.path.basename(f) for x in args.exclude.split(",")):
             continue
         last = {}
         for l in open(f):
             r = json.loads(l)
             if r.get("model_answer"):
                 last[r["idx"]] = r
-        items, disagree = [], 0
+        items, disagree, status_pairs = [], 0, []
         for i, r in sorted(last.items()):
             a = r["model_answer"]
             cap = r.get("max_tokens") or args.max_tokens
@@ -171,6 +208,8 @@ def main():
             if args.parser == "extended" and released.parse(a)[0] != k:
                 disagree += 1
             items.append((probs[i], o, k, trunc))
+            if "__twofield__" in os.path.basename(f):
+                status_pairs.append((probs[i]["label"], parse_status(a)))
         name = os.path.basename(f)
         m = metrics(items)
         m["missing"] = len(probs) - len(last)
@@ -184,15 +223,26 @@ def main():
               f"overconfident and truncated {m['overconfident_truncated']}"
               + (f" | answers read differently than the released parser: {disagree}"
                  if args.parser == "extended" else ""))
+        if status_pairs:
+            sm = status_metrics(status_pairs)
+            m["status"] = sm
+            pc = sm["per_class"]
+            print(f"  STATUS line correct {pct(sm['accuracy'])} | unique when point "
+                  f"{pct(pc['point_identified'])} | several when set {pct(pc['set_identified'])} | "
+                  f"undetermined when not identifiable {pct(pc['not_identifiable'])}")
+            for t, row in sm["confusion"].items():
+                print(f"    true {t:17s} stated: {row}")
         if "family" in probs[0]:
             m["by"] = {}
-            for key in ("family", "domain_size", "n_obs"):
+            for key in ("family", "domain_size", "n_obs", "answer_set_size"):
                 groups = defaultdict(list)
                 for it in items:
-                    groups[it[0][key]].append(it)
-                m["by"][key] = {str(g): metrics(v) for g, v in sorted(groups.items())}
+                    groups[set_size_bucket(it[0]) if key == "answer_set_size" else it[0][key]].append(it)
+                order = sorted(groups, key=lambda g: (BAND_ORDER.index(g) if g in BAND_ORDER else 0, g)
+                               if key == "answer_set_size" else g)
+                m["by"][key] = {str(g): metrics(groups[g]) for g in order}
                 print(f"  by {key}:")
-                for g, v in sorted(groups.items()):
+                for g, v in ((g, groups[g]) for g in order):
                     mm = metrics(v)
                     print(f"    {str(g):10s} Point {pct(mm['point']):22s} Set {pct(mm['set']):22s} "
                           f"IndetR {pct(mm['indet_recognized']):22s} Overconf {pct(mm['overconfident'])}")

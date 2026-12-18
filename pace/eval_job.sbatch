@@ -14,6 +14,8 @@
 #   EVALS       space-separated eval files, relative to the repo
 #   CONTRACTS   space-separated contracts: orig (as published) and/or plain (no hints)
 #   MAX_TOKENS  output budget per answer
+#   SEEDS, TEMPERATURE  optional: repeat each run once per seed, sampling at
+#               this temperature (default: one run at temperature 0)
 # Answers go to runs_revision/, one file per model x eval x contract, with token
 # counts, per-answer latency, and a .timing.json line per run (wall time and
 # throughput on this GPU). Resumable: resubmitting fills in missing answers.
@@ -53,10 +55,14 @@ echo "server ready after $(( $(date +%s) - T0 )) s"
 cd runs_revision
 for EVAL in $EVALS; do
   for C in $CONTRACTS; do
-    echo "=== $MODEL | $EVAL | contract=$C | max_tokens=$MAX_TOKENS ==="
-    python3 "$REPO/scripts/run_frontier.py" --provider local --model "$MODEL" \
-        --eval "$REPO/$EVAL" --contract "$C" --max_tokens "$MAX_TOKENS" --workers 32 \
-        2>&1 | tail -25
+    for SEED in ${SEEDS:-none}; do
+      EXTRA=()
+      [ "$SEED" != "none" ] && EXTRA=(--temperature "${TEMPERATURE:-0.7}" --seed "$SEED")
+      echo "=== $MODEL | $EVAL | contract=$C | max_tokens=$MAX_TOKENS ${EXTRA[*]} ==="
+      python3 "$REPO/scripts/run_frontier.py" --provider local --model "$MODEL" \
+          --eval "$REPO/$EVAL" --contract "$C" --max_tokens "$MAX_TOKENS" --workers 32 \
+          "${EXTRA[@]}" 2>&1 | tail -25
+    done
   done
 done
 echo "job done"

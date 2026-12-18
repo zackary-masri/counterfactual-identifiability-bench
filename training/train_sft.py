@@ -28,6 +28,8 @@ def main():
     ap.add_argument("--epochs", type=float, default=2.0)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--max_len", type=int, default=1024)
+    ap.add_argument("--rank", type=int, default=16,
+                    help="LoRA rank; alpha is set to twice the rank, as in the paper (16/32)")
     ap.add_argument("--log_json", default="",
                     help="write hyperparameters and the loss curve here (kept after the "
                          "merged weights are deleted)")
@@ -86,7 +88,7 @@ def main():
         print(f"LoRA targeting {len(targets)} Linear modules "
               f"(e.g. {targets[0]} ... {targets[-1]})")
 
-    lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, bias="none",
+    lora = LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, bias="none",
                       task_type="CAUSAL_LM", target_modules=targets)
     model = get_peft_model(model, lora)
     model.print_trainable_parameters()
@@ -114,7 +116,7 @@ def main():
             "epochs": args.epochs, "learning_rate": args.lr, "max_len": args.max_len,
             "per_device_batch": 2, "grad_accum": 8, "effective_batch": 16,
             "scheduler": "cosine", "warmup_ratio": 0.03, "precision": "bf16",
-            "lora": {"r": 16, "alpha": 32, "dropout": 0.05,
+            "lora": {"r": args.rank, "alpha": 2 * args.rank, "dropout": 0.05,
                      "targets": "attention q/k/v/o projections of the language model",
                      "trainable_params": trainable},
             "supervision": "completion is the FINAL line only; loss over the full "

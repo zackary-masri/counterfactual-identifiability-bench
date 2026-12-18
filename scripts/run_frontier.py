@@ -78,8 +78,28 @@ CONTRACTS = {
         "Always include exactly one FINAL line.",
         "\n\nAnswer in at most three sentences, then end with a line in exactly this "
         "form: FINAL: <answer>"),
+    # Two-field contract (TMLR revision, Reviewer 7VTD): the model states the
+    # identifiability status explicitly and still gives the answer, so a valid set
+    # answer is not forced into UNKNOWN. The STATUS line is the explicit test of
+    # whether the model recognizes underdetermination (Reviewer Nzdo).
+    "twofield": (
+        "You are a careful reasoning assistant for counterfactual questions. "
+        "Think briefly, in at most three sentences. Then end with exactly two final "
+        "lines in this format:\n"
+        "STATUS: <status>\n"
+        "FINAL: <answer>\n"
+        "where <status> is one word: unique if what was observed leaves exactly one "
+        "possible answer; several if it leaves more than one possible answer but rules "
+        "out some hidden values; undetermined if it rules out no hidden value and more "
+        "than one answer is possible. <answer> is a single number, a list in braces "
+        "like {7, 10} of every possible value, or the word UNKNOWN if it cannot be "
+        "determined from what was observed. Always include both lines.",
+        "\n\nAnswer in at most three sentences, then end with two lines in exactly "
+        "this form:\nSTATUS: <unique, several, or undetermined>\n"
+        "FINAL: <answer>  (a number, a set like {7, 10}, or UNKNOWN)."),
 }
 PLAIN_STRIP = " If it cannot be determined, say so."
+SAMPLING = {}   # set from --temperature / --seed; empty keeps the published protocol
 CONTRACT = "orig"
 
 
@@ -112,8 +132,10 @@ def call_openai(model, user_msg, max_tokens,
     if model.startswith(("o1", "o3", "o4", "gpt-5")):  # OpenAI reasoning API: no temperature
         body["max_completion_tokens"] = max(max_tokens, 4000)
     else:
-        body["temperature"] = 0
+        body["temperature"] = SAMPLING.get("temperature", 0)
         body["max_tokens"] = max_tokens
+        if "seed" in SAMPLING:
+            body["seed"] = SAMPLING["seed"]
     r = requests.post(base_url,
                       headers={"Authorization": f"Bearer {os.environ[key_env]}"},
                       json=body, timeout=180)
@@ -215,7 +237,12 @@ def main():
     ap.add_argument("--max_tokens", type=int, default=400)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--sleep", type=float, default=0.0)
-    ap.add_argument("--contract", default="orig", choices=["orig", "disambig", "forced", "plain"],
+    ap.add_argument("--temperature", type=float, default=None,
+                    help="sample at this temperature instead of the published protocol "
+                         "(temperature 0 for local and most hosted models); the answer "
+                         "file name gets a __t<temperature>_s<seed> suffix")
+    ap.add_argument("--seed", type=int, default=None, help="per-request sampling seed")
+    ap.add_argument("--contract", default="orig", choices=["orig", "disambig", "forced", "plain", "twofield"],
                     help="RQ3 instruction contract; non-orig contracts get their own answers file")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
@@ -223,12 +250,18 @@ def main():
     global SYSTEM, FORMAT_HINT, CONTRACT
     SYSTEM, FORMAT_HINT = CONTRACTS[args.contract]
     CONTRACT = args.contract
+    if args.temperature is not None:
+        SAMPLING["temperature"] = args.temperature
+    if args.seed is not None:
+        SAMPLING["seed"] = args.seed
 
     problems = [json.loads(l) for l in open(args.eval)]
     n_total = min(args.limit, len(problems)) if args.limit else len(problems)
     tag = args.model.replace("/", "_").replace(":", "_")
     if args.contract != "orig":
         tag += f"__{args.contract}"
+    if args.temperature is not None:
+        tag += f"__t{args.temperature:g}_s{args.seed if args.seed is not None else 'x'}"
     out_path = args.out or f"answers_{tag}__{Path(args.eval).stem}.jsonl"
 
     done = set()
@@ -304,7 +337,9 @@ def main():
                "output_tokens_this_run": run_out,
                "output_tokens_per_second": round(run_out / max(wall, 1e-9), 1),
                "queries_per_second": round(len(todo) / max(wall, 1e-9), 3),
-               "gpu": os.environ.get("GPU_NAME", ""), "slurm_job": os.environ.get("SLURM_JOB_ID", "")}
+               "gpu": os.environ.get("GPU_NAME", ""), "slurm_job": os.environ.get("SLURM_JOB_ID", ""),
+               "temperature": SAMPLING.get("temperature", "published protocol"),
+               "seed": SAMPLING.get("seed")}
     with open(out_path.replace(".jsonl", ".timing.json"), "a") as tf:
         tf.write(json.dumps(summary) + "\n")
     print(f"Wall time {wall/60:.1f} min for {len(todo)} problems "

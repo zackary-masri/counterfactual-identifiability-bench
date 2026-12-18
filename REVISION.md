@@ -75,6 +75,36 @@ as wrong. Formulas and conditional values are never counted as overconfident,
 and both are reported. The script also prints how many answers it reads
 differently from the released parser.
 
+## Added after Reviewers 7VTD and Nzdo
+
+- **Two-field prompt** (`--contract twofield`): the model ends with a STATUS
+  line (unique, several, or undetermined) and then the answer as in the
+  published prompt (a number, a set, or UNKNOWN). It keeps valid set answers,
+  unlike the Forced prompt, and the STATUS line asks directly whether the model
+  recognizes that the answer is underdetermined. `score_v2.py` scores the
+  STATUS line against the true class and prints the confusion counts.
+- **Repeated samples** (`--temperature 0.7 --seed N`): three samples per
+  problem with the no-hints prompt on the hard split.
+  `scoring/sample_stability.py` reports overconfidence per seed and how many
+  problems were overconfident in 0, 1, 2, or 3 samples. All other new local
+  runs use temperature 0 for every model.
+- **LoRA rank 64** (`training/train_sft.py --rank 64`, alpha = 2 x rank) for
+  the Gemma point-only fine-tune, next to rank 16.
+- **Scores by number of possible answers**: `score_v2.py` also breaks the hard
+  split down by answer-set size (1, 2-3, 4-6, 7-30, 31-200, more than 200).
+
+Run them with `bash pace/submit_extra.sh` (3 two-field jobs, 3 sampling jobs,
+1 fine-tuning job) and score with `bash pace/score.sh extra`.
+
+**How the not-identifiable problems are built.** In `eval_10k.jsonl`, 2,908 of
+the 3,000 not-identifiable problems come from the gate family, where the
+observation falls in a constant branch (the other 92 are from branch and
+numeric mechanisms). In the hard split they come from five constructions, 200
+each: an input that is a multiple of the modulus (`modaff`), an input with no
+bits inside the hidden range (`bitand`), an even input that zeroes the
+remainder term (`crt`), an input where all three branches return the same value
+(`resbranch`), and a loop that has forgotten its starting value (`loop`).
+
 ## Facts from the released data (already computed, no new runs)
 
 **Table 1 audit** (`cd scoring && python3 audit_table1.py`). Of the 4
