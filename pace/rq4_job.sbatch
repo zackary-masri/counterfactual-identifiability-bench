@@ -42,9 +42,22 @@ if [ ! -f "$DIR/config.json" ]; then
   echo "training took $(( $(date +%s) - T0 )) s"
 fi
 
+# GPT-OSS was dequantized from MXFP4 to bf16 for training; drop any leftover
+# MXFP4 quantization entry from the merged config so vLLM loads plain bf16.
+python3 - "$DIR/config.json" <<'PY'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p))
+q = c.get("quantization_config") or {}
+if str(q.get("quant_method", "")).lower() == "mxfp4":
+    del c["quantization_config"]; json.dump(c, open(p, "w"), indent=2)
+    print("removed leftover MXFP4 quantization_config from", p)
+PY
+
 PORT=$((8100 + SLURM_JOB_ID % 800))
 export LOCAL_BASE_URL="http://localhost:${PORT}/v1/chat/completions"
-vllm serve "$DIR" --served-model-name "$NAME" --port "$PORT" --max-model-len 10240 \
+# The tokenizer comes from the base model: LoRA does not change it, and the
+# merged copy may lack the fast-tokenizer file vLLM needs.
+vllm serve "$DIR" --tokenizer "$BASE" --served-model-name "$NAME" --port "$PORT" --max-model-len 10240 \
     --gpu-memory-utilization 0.92 --max-num-seqs 64 \
     > "logs/vllm_${NAME}_${SLURM_JOB_ID}.log" 2>&1 &
 VPID=$!

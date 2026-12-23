@@ -31,7 +31,8 @@ pip install --upgrade pip
 # kernels is pinned because releases from 0.15 on reject the kernel lookups
 # that transformers 5.12.1 makes ("Either a revision or a version must be
 # specified"), which stops vLLM before it starts.
-pip install "vllm==0.24.0" "transformers==5.12.1" "kernels==0.14.1" requests hf_transfer peft datasets accelerate
+pip install "vllm==0.24.0" "transformers==5.12.1" "kernels==0.14.1" requests hf_transfer peft datasets accelerate \
+    sentencepiece tiktoken
 
 # Secrets stay out of the repository. Gemma 4 needs a Hugging Face token whose
 # account has accepted the model license.

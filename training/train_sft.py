@@ -132,6 +132,13 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     merged.save_pretrained(args.out, safe_serialization=True)
     tok.save_pretrained(args.out)
+    if "gpt-oss" in args.base.lower():
+        # the weights were saved in bf16; a leftover MXFP4 entry would make
+        # vLLM try to read them as MXFP4
+        cfg_path = os.path.join(args.out, "config.json")
+        cfg = json.load(open(cfg_path))
+        if cfg.pop("quantization_config", None) is not None:
+            json.dump(cfg, open(cfg_path, "w"), indent=2)
     print(f"done: merged model at {args.out}")
 
 
